@@ -32,5 +32,10 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "~8.5.35"
+    }
   }
 }
