@@ -1,0 +1,13 @@
+# /etc/sudoers.d/jenkins-nextjs: ONLY needed for the systemd alternative
+# (deploy/nextjs-app.service). The default PM2 setup runs entirely as the
+# jenkins user and needs no sudo at all.
+#
+# Why general sudo was removed: the first version of the pipeline ran
+# `sudo npm install` / `sudo npm run build`, so every dependency's install
+# script, and anything that could change the build, ran as root. Jenkins
+# now has no general sudo. This file grants exactly one command, with fixed
+# arguments, so that Jenkins can restart the app and nothing else.
+#
+# Install with:  sudo visudo -f /etc/sudoers.d/jenkins-nextjs
+# Check with:    sudo -l -U jenkins
+jenkins ALL=(root) NOPASSWD: /usr/bin/systemctl restart nextjs-app

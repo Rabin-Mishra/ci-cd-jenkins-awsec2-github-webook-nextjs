@@ -1,0 +1,46 @@
+# systemd unit for the Next.js app: an ALTERNATIVE to PM2 (reference setup).
+# The default pipeline uses PM2 (deploy/ecosystem.config.js). Use this unit only
+# if you prefer systemd; then replace `reload_app` in deploy/release.sh with
+#   sudo /usr/bin/systemctl restart nextjs-app
+# and install deploy/sudoers-jenkins.example.
+#
+# Install:
+#   sudo cp deploy/nextjs-app.service /etc/systemd/system/nextjs-app.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now nextjs-app
+#   systemd-analyze security nextjs-app   # review the exposure score
+
+[Unit]
+Description=Next.js app (Jenkins CI/CD demo)
+After=network.target
+
+[Service]
+Type=simple
+# Owns the release files. A dedicated read-only `nextjs` user would be stricter.
+User=jenkins
+Group=jenkins
+WorkingDirectory=/var/www/nextjs-app/current
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+# Check the node path on the server with `command -v node` (nvm installs elsewhere).
+ExecStart=/usr/bin/node /var/www/nextjs-app/current/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# Next.js writes its cache under .next/cache inside the release directory.
+ReadWritePaths=/var/www/nextjs-app
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
