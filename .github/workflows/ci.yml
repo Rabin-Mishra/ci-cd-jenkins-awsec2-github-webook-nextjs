@@ -1,0 +1,56 @@
+# Runs the same checks as the Jenkins pipeline (minus deploy) so that pull
+# requests show a status check on GitHub. Deployment happens only in Jenkins.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]   # keeps the README badge current for main
+
+# Least privilege for the GITHUB_TOKEN: read-only checkout.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, type-check, build, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      # Actions are pinned to full commit SHAs (tags can be moved).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      # Non-blocking: reports high/critical advisories in the log without
+      # failing the job, so an upstream advisory with no fix available yet
+      # doesn't block every PR. Review its output; it is not a gate.
+      - name: Dependency audit (non-blocking)
+        run: npm audit --audit-level=high
+        continue-on-error: true
